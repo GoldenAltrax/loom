@@ -1,0 +1,12 @@
+[package]
+name = "silk-city"
+version = "0.1.0"
+edition = "2021"
+authors = ["GoldenAltrax"]
+description = "Silk and city effects built on Loom"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+loom = { path = "../loom" }

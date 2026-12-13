@@ -1,0 +1,6 @@
+[package]
+name = "loom"
+version = "0.1.0"
+edition = "2021"
+authors = ["GoldenAltrax"]
+description = "A small real-time graphics core for the web"

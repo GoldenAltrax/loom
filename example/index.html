@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loom</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #06080d; color: #bcc2d0; font: 14px/1.5 -apple-system, "Segoe UI", sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  form { position: fixed; left: 1.25rem; bottom: 1.25rem; display: grid; gap: .6rem; width: 13rem; max-width: calc(100vw - 4.5rem); padding: 1rem 1.15rem; background: rgba(6, 8, 13, .72); border: 1px solid rgba(143, 176, 248, .2); border-radius: 14px; }
+  input[type=range] { display: block; width: 100%; accent-color: #8fb0f8; }
+  .row { display: flex; align-items: center; gap: .5rem; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A sheet of blue silk moving slowly" role="img"></canvas>
+<form id="knobs">
+  <label>Camera <input type="range" name="tilt" min="0" max="1" step="0.01" value="0"></label>
+  <label>Cursor strength <input type="range" name="swell" min="0" max="2" step="0.05" value="0.9"></label>
+  <label>Speed <input type="range" name="speed" min="0" max="4" step="0.05" value="1"></label>
+  <label>Brightness <input type="range" name="brightness" min="0" max="2.5" step="0.05" value="1"></label>
+  <label class="row"><input type="color" name="accent" value="#8fb0f8"> Colour</label>
+</form>
+<script type="module">
+  import { start } from './loom.js';
+
+  const canvas = document.getElementById('view');
+  const knobs = document.getElementById('knobs').elements;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const loom = await start(canvas, { reflections: 1, threads: 1, horizon: 1, glow: 1, still: calm });
+
+  // A made-up year for the city. Tilt the camera to see it rise.
+  const today = Date.now();
+  loom.days(Array.from({ length: 371 }, (_, i) => {
+    const busy = Math.max(0, Math.sin(i * 0.11) * Math.sin(i * 1.7 + 2) * Math.sin(i * 0.37));
+    const count = Math.round(busy * 18);
+    return { date: new Date(today - (370 - i) * 864e5).toISOString().slice(0, 10), count, level: Math.min(4, Math.ceil(count / 4)) };
+  }));
+
+  function apply() {
+    for (const name of ['swell', 'speed', 'brightness']) loom.set(name, knobs[name].value);
+    loom.accent(knobs.accent.value);
+    const tilt = +knobs.tilt.value;
+    loom.pose(tilt, tilt, 1, 0);
+  }
+  document.getElementById('knobs').addEventListener('input', apply);
+  apply();
+
+  addEventListener('pointermove', (e) => loom.point((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2));
+
+  let last = performance.now();
+  requestAnimationFrame(function draw(now) {
+    loom.frame(calm ? 0 : Math.min((now - last) / 1000, 0.1));
+    last = now;
+    requestAnimationFrame(draw);
+  });
+</script>
+</body>
+</html>
